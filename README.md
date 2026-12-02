@@ -1,66 +1,131 @@
 # 映惊 YingJing
 
-本地 AI 视频创作工作站。后端是 FastAPI + SQLite，前端是 React，桌面外壳可选 pywebview。
-所有推理都在本机跑（通过 ComfyUI），不上传云端。
+本地 AI 视频创作工作站。后端 FastAPI + SQLite，前端 React，跑在自己电脑上，不经过云端。
 
-## 它是什么
+> 下载包：**[YingJing.zip](https://github.com/wonderandyou/YingJing/releases/download/latest/YingJing.zip)**（约 0.44 MB）
 
-一个把「ComfyUI 那套节点流程」包成桌面软件的壳。你在这边拖节点、写提示词、放素材，
-软件在后台把图编译成 ComfyUI 能吃的 prompt，提交、盯进度、收产物。
+---
 
-- **画**：节点式工作流（图生视频 / 首尾帧 / 抽帧补帧 / 超分 / 拼接 / 导出）
-- **聊**：一个带自然语言的聊天窗，说「把这张图做成动的」它就自己搭图并跑
-- **管**：素材库、模型库、任务队列、产物定位
-- **连**：后端自带本地 HTTP 服务（默认 `127.0.0.1:17890`），同时提供网页版
+# 一、先看清楚要下什么
 
-## 功能
+| # | 下载什么 | 必须吗 | 从哪下 | 大概多大 |
+|---|---|---|---|---|
+| 1 | **YingJing.zip** | **必须** | [本页 Release](https://github.com/wonderandyou/YingJing/releases/download/latest/YingJing.zip) | 0.44 MB |
+| 2 | **Python 3.12** | **必须**（电脑里已有就不用） | [python.org](https://www.python.org/downloads/) | 约 25 MB |
+| 3 | **ComfyUI** | 要生成视频才需要 | [官方仓库](https://github.com/comfyanonymous/ComfyUI) | 约 1 GB |
+| 4 | **模型权重** | 要生成视频才需要 | **在软件里点下载**，不要手动找 | 数十 GB |
 
-| 模块 | 说明 |
+**只想打开看看界面** → 只要 1 + 2 就够了，3 和 4 先不用管。
+
+---
+
+# 二、三步启动
+
+## 第 1 步：装 Python
+
+1. 打开 <https://www.python.org/downloads/>
+2. 点黄色大按钮 **Download Python 3.12.x**
+3. 双击安装包
+4. ★ **安装界面最下面一定要勾上 `Add python.exe to PATH`**（不勾后面全废）
+5. 点 `Install Now`，等它装完
+
+已经有 Python 的跳过这步。不确认有没有？按 `Win + R`，输入 `cmd` 回车，再输 `python --version`，能出版本号就是有。
+
+⚠ Python 版本要求 **3.10 以上**，推荐 3.12。
+
+## 第 2 步：解压
+
+1. 把 `YingJing.zip` 解压出来，比如解压到 `D:\YingJing\`
+2. **不要放在 `C:\Program Files\` 下面**（那里要管理员权限，会写不了文件）
+3. 路径里**最好不要有空格和中文**，省得出幺蛾子
+
+解压后目录长这样：
+
+```
+D:\YingJing\
+  app\
+    启动.bat          ← 双击这个
+    启动窗口.bat
+    backend.py
+    yingjing\
+       web\           ← 界面已经打包好了，不用装 Node
+  frontend\           ← 源码，不折腾开发可以不管
+  README.md
+```
+
+## 第 3 步：双击 `启动.bat`
+
+进去 `app` 文件夹，**双击 `启动.bat`**。然后会发生：
+
+| 什么时候 | 发生什么 |
 |---|---|
-| 项目 | 工作流草稿的容器，一个项目一份节点图 |
-| 聊天 | 接大模型（DeepSeek 等 OpenAI 兼容接口）理解意图，自动选参数并提交任务；没配模型时退回关键词规则 |
-| 画布 | 节点编辑器，支持连线校验、运行全图 / 运行选中节点、实时进度与节点状态 |
-| 素材 | 上传图片 / 视频 / 音频，可拖进画布或直接当输入 |
-| 模型 | 列出官方模型与安装状态，支持从 HuggingFace / ModelScope 下载并校验 |
-| 任务 | 队列、进度、日志、失败重试、产物定位 |
-| 设置 | ComfyUI 地址端口、后端端口、路径、并发、主题 |
+| 第 1 秒 | 黑窗口弹出来，显示检查 Python |
+| 首次运行 | 自动装依赖，**约 1 分钟**，看到 `依赖装好了` 就对了 |
+| 约 3 秒后 | 显示 `正在启动`，浏览器**自动弹出**界面 |
+| 之后 | 地址是 `http://127.0.0.1:17890/`，浏览器没弹就手动开这个地址 |
+| 想退出 | **关掉那个黑窗口** = 程序退出 |
 
-## 快速开始
+**第一次启动会慢一点，因为要装依赖。以后再启动就是 3 秒内。**
 
-### 1. 前置
+---
 
-- Windows 10/11
-- **Python 3.12**（后端）
-- **ComfyUI**（另装，默认 `127.0.0.1:8188`）
-- 可选：**Python 3.11**（仅原生窗口外壳需要，因为 pywebview/pythonnet 只支持到 3.11）
+# 三、启动之后
 
-### 2. 装依赖
+浏览器里看到的界面，顶部七个标签：
 
-```bat
-cd app
-pip install -r requirements.txt
-```
+| 标签 | 干什么 |
+|---|---|
+| 项目 | 工作流的容器，一个项目一份节点图 |
+| 聊天 | 用大白话让它干活（「把这张图做成动的」），要配大模型才聪明 |
+| 画布 | 节点编辑器，自己连线搭流程 |
+| 素材 | 上传图片 / 视频 / 音频 |
+| 模型 | 看本机装了哪些模型，缺的在这下 |
+| 任务 | 队列、进度、日志、失败重试 |
+| 设置 | ComfyUI 地址端口、路径、并发 |
 
-### 3. 起后端
+右上角**环境状态**会显示 ComfyUI 在不在线、装了几个模型、显存占用。
 
-```bat
-python backend.py --port 17890
-```
+---
 
-然后浏览器打开 <http://127.0.0.1:17890/>。
+# 四、要真的生成视频，还差两步
 
-### 4. 起原生窗口（可选）
+## 1. 装 ComfyUI
 
-```bat
-python yingjing_window.py
-```
+ComfyUI 是真正干活的引擎，映惊只是它的操作台。没装的话软件能打开，但点运行会提示「ComfyUI 未运行」。
 
-需要 Python 3.11 且装了 `pywebview`。窗口是无边框的，标题栏自绘，关窗口会把后端一起关掉。
-想保留后端常驻：设环境变量 `YJ_KEEP_BACKEND=1`。
+1. 去 <https://github.com/comfyanonymous/ComfyUI> 按它 README 装（有 Windows 便携版，下下来解压就能用）
+2. 起起来后默认在 `http://127.0.0.1:8188`
+3. 回到映惊的「设置」页，确认地址 `127.0.0.1`、端口 `8188`，点 `测试连接` 应该显示成功
 
-### 5. 配大模型（可选）
+## 2. 下模型
 
-在 `app/llm.json` 里填：
+模型太大，**不在下载包里**。在映惊的「模型」页点下载，会从官方源拉取并校验哈希。
+
+| 模型 | 干什么 | 大概大小 |
+|---|---|---|
+| MiniMax-H3 系列 | 图生视频主模型 | 数十 GB |
+| ESRGAN x2 / x4 / anime | 超分放大 | 百 MB 级 |
+
+也可以让 ComfyUI 用自己已有的模型目录（`extra_model_paths.yaml`），映惊会跟着认。
+
+---
+
+# 五、想用原生窗口（可选）
+
+`启动.bat` 是浏览器模式，够用。想要**无边框原生窗口**（就是截图里那种）：
+
+1. 再装一个 **Python 3.11**（只能 3.11，因为 pywebview 不支持 3.12）
+2. 双击 `app\启动窗口.bat`，它会自动装 `pywebview` 然后开窗口
+
+窗口模式有自定义标题栏、任务栏图标，关窗口会把后端一起关掉。
+
+---
+
+# 六、配大模型（可选）
+
+不配也能用，聊天窗会退回关键词规则（只能听懂「做个视频」「放大两倍」这类）。配了才能听懂人话。
+
+在 `app\llm.json` 新建文件，内容：
 
 ```json
 {
@@ -72,70 +137,30 @@ python yingjing_window.py
 }
 ```
 
-也可以用环境变量 `YJ_LLM_URL` / `YJ_LLM_KEY` / `YJ_LLM_MODEL` 覆盖。
-不填也能用，聊天窗会退回关键词规则（`engine` 字段会显示 `rules`）。
+任何 OpenAI 兼容接口都行，改 `url` 和 `model` 即可。
 
-## 目录
+---
 
-```
-app/                 后端与桌面外壳
-  backend.py         启动入口
-  yingjing/          Python 包
-    api.py           HTTP 接口（30 个路由）
-    comfy.py         ComfyUI 连接与提交
-    jobs.py          任务队列、进度、重试
-    agent.py         聊天意图识别
-    llm.py           大模型层
-    graph.py         节点图校验与规范化
-    downloads.py     模型下载与校验
-    media.py         图片视频探测
-    web/             前端构建产物（已打包，可直接跑）
-  yingjing_window.py 桌面窗口（pywebview）
-  requirements.txt
-  models.catalog.json
-frontend/            前端源码
-  src/
-    pages/           7 个页面
-    nodes/           节点定义与属性面板
-    store/           Zustand 状态
-    api/             接口层（live / mock 双实现）
-```
+# 七、出问题看这里
 
-## 模型
-
-**仓库不附带模型权重。** 需要自己下：
-
-| 模型 | 用途 | 大概大小 |
+| 现象 | 原因 | 怎么办 |
 |---|---|---|
-| MiniMax-H3 系列 | 图生视频主模型 | 数十 GB |
-| ESRGAN x2 / x4 / anime | 超分 | 百 MB 级 |
+| 双击 `启动.bat` 闪一下就没了 | 没装 Python，或没勾 PATH | 装 Python 时**勾上 Add to PATH** |
+| 提示「没找到 Python」 | 同上 | `Win+R` → `cmd` → `python --version` 确认；不行就重装 Python |
+| 卡在「安装依赖」很久 | 网络慢 | 等；超过 10 分钟就 `Ctrl+C`，手动跑 `pip install -r requirements.txt` |
+| 依赖装完但报 `ModuleNotFoundError` | pip 装到了别的 Python 下 | 用 `py -3.12 -m pip install -r requirements.txt` |
+| 浏览器没自动弹 | 默认浏览器问题 | 手动打开 <http://127.0.0.1:17890/> |
+| 页面能开，但显示「ComfyUI 离线」 | 没装或没起 ComfyUI | 先起 ComfyUI，或在设置页点「启动 ComfyUI」 |
+| 点运行提示「图还没连完整」 | 节点没连线 | 看提示里说的是哪个节点，把上游输出拖到它的输入圆点上 |
+| 提示「缺少必填端口 video」 | 导出节点没连输入 | 把生成节点的视频输出拖到导出节点左边 |
+| 端口 17890 被占用 | 已经开着一个了 | 关掉旧的；或者改用 `python backend.py --port 17891` |
+| 报错 `os error 1455 页面文件太小` | 内存不够 | 关掉别的程序；只跑一个任务 |
 
-在软件的「模型」页点下载，会从官方源拉取并校验哈希。也可以用 ComfyUI 自己的模型目录配合
-`extra_model_paths.yaml`。
+**还是不行**：记下黑窗口里最后 10 行报错，那就是线索。
 
-## 前端开发
+---
 
-```bat
-cd frontend
-pnpm install
-pnpm dev        :: http://localhost:5173，需要后端在 17890 跑着
-pnpm build      :: 产物在 renderer-dist/，复制到 app/yingjing/web/ 才生效
-```
-
-## 配置项（环境变量）
-
-| 变量 | 作用 |
-|---|---|
-| `YJ_DATA` | 数据目录，默认 `%LOCALAPPDATA%\YingJing` |
-| `YJ_OUTPUT` | 产物目录 |
-| `YJ_TEMP` | 临时目录 |
-| `YJ_KEEP_BACKEND` | `1` = 关窗口不杀后端 |
-| `YJ_WINDOW_PYTHON` | 指定窗口外壳用的 pythonw |
-| `YJ_BACKEND_PYTHON` | 指定后端用的 pythonw |
-| `YJ_LLM_URL` / `YJ_LLM_KEY` / `YJ_LLM_MODEL` | 大模型配置 |
-| `YJ_WEBVIEW_ARGS` | WebView2 附加参数（排障用） |
-
-## 数据在哪
+# 八、数据存在哪
 
 ```
 %LOCALAPPDATA%\YingJing\
@@ -143,17 +168,49 @@ pnpm build      :: 产物在 renderer-dist/，复制到 app/yingjing/web/ 才生
   assets\            上传的素材
   output\            生成的视频
   temp\              中间文件
-  backend.log        后端日志
+  backend.log        后端日志（出问题先看这个）
   window.log         窗口日志
 ```
 
-## 已知限制
+在资源管理器地址栏粘贴 `%LOCALAPPDATA%\YingJing` 就能打开。
 
-- 窗口外壳依赖 pywebview + pythonnet，**只能跑在 Python 3.11**；后端用 3.12。
-- H3 生成很慢：960×960 / 124 帧约 6 分钟（RTX 5060 Laptop 8G）。
-- 宽高必须是 32 的倍数，帧数必须是 `5 + 17n`。
-- 没有内置 ffmpeg，导出靠 ComfyUI 侧的节点。
+---
 
-## 许可
+# 九、给折腾开发的人
 
-个人项目，未声明许可证。用之前先看一遍代码。
+```bat
+cd frontend
+pnpm install
+pnpm dev          :: 前端热更新，需要后端在 17890 跑着
+pnpm build        :: 产物在 renderer-dist\，复制到 app\yingjing\web\ 才生效
+```
+
+环境变量：
+
+| 变量 | 作用 |
+|---|---|
+| `YJ_DATA` | 数据目录 |
+| `YJ_OUTPUT` | 产物目录 |
+| `YJ_TEMP` | 临时目录 |
+| `YJ_KEEP_BACKEND` | `1` = 关窗口不杀后端 |
+| `YJ_WINDOW_PYTHON` | 窗口模式用的 pythonw |
+| `YJ_BACKEND_PYTHON` | 后端用的 pythonw |
+| `YJ_LLM_URL` / `YJ_LLM_KEY` / `YJ_LLM_MODEL` | 大模型配置 |
+
+后端 30 个 HTTP 路由，挂载在 `/api` 下，`http://127.0.0.1:17890/openapi.json` 有完整定义。
+
+---
+
+# 十、已知限制
+
+- 原生窗口模式**只能 Python 3.11**；后端用 3.12。两者不冲突，各装各的。
+- H3 生成很慢：960×960 / 124 帧约 6 分钟（RTX 5060 Laptop 8 GB 实测）。
+- 宽高必须是 32 的倍数，帧数必须是 `5 + 17n`，24 fps。
+- 没有内置 ffmpeg，编码导出靠 ComfyUI 那边的节点。
+- 日志窗口是黑框 cmd，不是 GUI，介意的话可以自己做启动器。
+
+---
+
+# 十一、许可
+
+个人项目，暂未声明开源许可证。用之前请先看一遍代码。
