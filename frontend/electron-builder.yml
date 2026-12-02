@@ -1,0 +1,31 @@
+appId: com.yingjing.desktop
+productName: 映惊 YingJing
+copyright: Copyright © YingJing
+asar: true
+directories:
+  output: release
+  buildResources: build-resources
+files:
+  - electron-dist/**/*
+  - renderer-dist/**/*
+  - package.json
+extraResources:
+  - from: ../yingjing-backend/dist/yingjing-backend.exe
+    to: backend/yingjing-backend.exe
+extraMetadata:
+  main: electron-dist/main.js
+win:
+  icon: build-resources/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 映惊 YingJing
+  installerLanguages: [zh_CN, en_US]
+linux:
+  icon: build-resources/icon.png
+  target: [dir]

@@ -1,0 +1,7 @@
+node_modules/
+electron-dist/
+renderer-dist/
+release/
+.cache/
+*.log
+.DS_Store

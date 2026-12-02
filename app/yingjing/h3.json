@@ -1,0 +1,196 @@
+{
+  "126": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "<首帧文件名>"
+    }
+  },
+  "127": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "<视频VAE>"
+    }
+  },
+  "128": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "<音频VAE>"
+    }
+  },
+  "129": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "vae": [
+        "128",
+        0
+      ],
+      "samples": [
+        "133",
+        0
+      ]
+    }
+  },
+  "130": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "vae": [
+        "127",
+        0
+      ],
+      "samples": [
+        "133",
+        0
+      ]
+    }
+  },
+  "131": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "res_multistep"
+    }
+  },
+  "132": {
+    "class_type": "BasicScheduler",
+    "inputs": {
+      "scheduler": "simple",
+      "steps": 4,
+      "denoise": 1,
+      "model": [
+        "143",
+        0
+      ]
+    }
+  },
+  "133": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "137",
+        0
+      ],
+      "guider": [
+        "134",
+        0
+      ],
+      "sampler": [
+        "131",
+        0
+      ],
+      "sigmas": [
+        "132",
+        0
+      ],
+      "latent_image": [
+        "139",
+        1
+      ]
+    }
+  },
+  "134": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "conditioning": [
+        "139",
+        0
+      ],
+      "model": [
+        "143",
+        0
+      ]
+    }
+  },
+  "135": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "<主模型>",
+      "weight_dtype": "default"
+    }
+  },
+  "136": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "<文本编码器>",
+      "type": "minimax",
+      "device": "default"
+    }
+  },
+  "137": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 20261201
+    }
+  },
+  "138": {
+    "class_type": "CreateVideo",
+    "inputs": {
+      "fps": 24,
+      "bit_depth": 8,
+      "color_space": "sRGB",
+      "images": [
+        "130",
+        0
+      ],
+      "audio": [
+        "129",
+        0
+      ]
+    }
+  },
+  "139": {
+    "class_type": "MiniMaxH3ImageToVideo",
+    "inputs": {
+      "prompt": "<提示词>",
+      "width": 832,
+      "height": 832,
+      "length": 124,
+      "clip": [
+        "136",
+        0
+      ],
+      "vae": [
+        "127",
+        0
+      ],
+      "first_frame": [
+        "126",
+        0
+      ]
+    }
+  },
+  "142": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "lora_name": "<加速LoRA>",
+      "strength_model": 1,
+      "model": [
+        "135",
+        0
+      ]
+    }
+  },
+  "143": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": true,
+      "on_false": [
+        "135",
+        0
+      ],
+      "on_true": [
+        "142",
+        0
+      ]
+    }
+  },
+  "999": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": [
+        "138",
+        0
+      ],
+      "filename_prefix": "yj_out",
+      "format": "mp4"
+    }
+  }
+}

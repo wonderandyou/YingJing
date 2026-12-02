@@ -1,0 +1,17 @@
+{
+  "name": "yingjing",
+  "productName": "映惊 YingJing",
+  "version": "0.2.0",
+  "description": "映惊 YingJing —— 本地 AI 视频创作工作站",
+  "author": "YingJing",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "electron-dist/main.js",
+  "dependencies": {
+    "@xyflow/react": "^13.0.3",
+    "lucide-react": "^1.85.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^5.1.0"
+  }
+}
