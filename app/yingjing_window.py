@@ -94,14 +94,35 @@ def port_open():
 
 
 def start_backend():
-    script = os.path.join(BACKEND_DIR, "backend.py")
-    if not os.path.isfile(script) or not os.path.isfile(BACKEND_SCRIPT_PY):
-        log("后端文件缺失")
-        return False
-    out = open(os.path.join(LOG_DIR, "backend.log"), "ab", buffering=0)
+    # 打包成 exe 后，磁盘上没有 pythonw.exe 和 backend.py，
+    # 只能拿"自己"加 --backend 参数再起一个进程当后端。
+    if getattr(sys, "frozen", False):
+        cmd = [sys.executable, "--backend", "--port", str(PORT), "--no-open"]
+        cwd = os.path.dirname(sys.executable)
+    else:
+        script = os.path.join(BACKEND_DIR, "backend.py")
+        if not os.path.isfile(script) or not os.path.isfile(BACKEND_SCRIPT_PY):
+            log("后端文件缺失")
+            return False
+        cmd = [BACKEND_SCRIPT_PY, script, "--port", str(PORT), "--no-open"]
+        cwd = BACKEND_DIR
+    # 日志文件可能被占用（上一个实例没退干净），打不开就换地方，再不行就丢弃，
+    # 绝不能让"记日志"这件事把整个程序拦下来。
+    out = subprocess.DEVNULL
+    for path in (
+        os.path.join(LOG_DIR, "backend.log"),
+        os.path.join(os.environ.get("TEMP", "."), "yingjing-backend.log"),
+    ):
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            out = open(path, "ab", buffering=0)
+            break
+        except Exception as e:
+            log("后端日志文件打不开: " + repr(e))
+            out = subprocess.DEVNULL
     subprocess.Popen(
-        [BACKEND_SCRIPT_PY, script, "--port", str(PORT), "--no-open"],
-        cwd=BACKEND_DIR,
+        cmd,
+        cwd=cwd,
         stdin=subprocess.DEVNULL,
         stdout=out,
         stderr=out,
@@ -591,7 +612,10 @@ def clamp_window_now(hwnd):
 def configure_taskbar():
     try:
         from yingjing_taskbar import configure
-        command = subprocess.list2cmdline([BACKEND_PY, os.path.abspath(__file__)])
+        if getattr(sys, "frozen", False):
+            command = subprocess.list2cmdline([sys.executable])
+        else:
+            command = subprocess.list2cmdline([BACKEND_PY, os.path.abspath(__file__)])
         configure(_window.native.Handle.ToInt64(), APP_USER_MODEL_ID, TITLE, ICON, command)
     except Exception as e:
         log("设置任务栏图标失败: " + repr(e))
