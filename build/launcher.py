@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """映惊 YingJing 打包入口。
 
 同一个 exe 扮演两个角色：
@@ -82,7 +82,7 @@ def run_backend():
 
 
 def desktop_path():
-    """读真实的桌面路径（用户可能改过，比如 Desktop_new）。"""
+    """读真实的桌面路径（用户可能改过名称）。"""
     try:
         import winreg
 

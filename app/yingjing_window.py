@@ -36,31 +36,49 @@ PORT = 17890
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def _resolve_pythonw(env_name, fallback):
-    """找 pythonw.exe：环境变量 → PATH → 本机已知位置。
+def _find_pythonw(ver):
+    """在常见安装位置找指定大版本的 pythonw.exe。
 
-    原来这里把本机的绝对路径写死了，换台电脑就跑不起来。
-    保留 fallback 是为了让本机不装 PATH 也能直接双开。
+    不写死用户名和盘符，按通配符扫标准安装目录，换台电脑也能找到。
+    """
+    import glob as _glob
+
+    patterns = []
+    for base in ("LOCALAPPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)"):
+        d = os.environ.get(base)
+        if not d:
+            continue
+        # 常见布局有两种：...\Programs\Python\Python311\ 和 ...\Python311\
+        patterns.append(os.path.join(d, "Programs", "Python", "Python%s*" % ver, "pythonw.exe"))
+        patterns.append(os.path.join(d, "Programs", "Python%s*" % ver, "pythonw.exe"))
+        patterns.append(os.path.join(d, "Python%s*" % ver, "pythonw.exe"))
+    patterns.append(os.path.join("C:\\", "Python", "Python%s*" % ver, "pythonw.exe"))
+    patterns.append(os.path.join("C:\\", "Python%s*" % ver, "pythonw.exe"))
+
+    for pat in patterns:
+        for hit in sorted(_glob.glob(pat), reverse=True):
+            if os.path.isfile(hit):
+                return hit
+    return None
+
+
+def _resolve_pythonw(env_name, fallback):
+    """找 pythonw.exe：环境变量 → 自动探测 → PATH。
+
+    顺序很重要：环境变量 → 自动探测 → PATH。
+    如果把 which 放前面，PATH 里的 pythonw（3.11）会抢先匹配，
+    后端就拿 3.11 去跑，依赖不在那儿，起不来。
     """
     import shutil as _shutil
 
-    # 顺序很重要：环境变量 → 本机已知位置 → PATH。
-    # 如果把 which 放前面，本机 PATH 里的 pythonw（3.11）会抢先匹配，
-    # 后端就拿 3.11 去跑，依赖不在那儿，起不来。
     for cand in (os.getenv(env_name), fallback, _shutil.which("pythonw.exe")):
         if cand and os.path.isfile(cand):
             return cand
-    return fallback
+    return fallback or ""
 
 
-BACKEND_PY = _resolve_pythonw(
-    "YJ_WINDOW_PYTHON",
-    r"C:\Users\q3153\AppData\Local\Programs\Python\Python311\pythonw.exe",
-)
-BACKEND_SCRIPT_PY = _resolve_pythonw(
-    "YJ_BACKEND_PYTHON",
-    r"C:\Users\q3153\AppData\Local\Programs\Python\Python312\pythonw.exe",
-)
+BACKEND_PY = _resolve_pythonw("YJ_WINDOW_PYTHON", _find_pythonw("311"))
+BACKEND_SCRIPT_PY = _resolve_pythonw("YJ_BACKEND_PYTHON", _find_pythonw("312"))
 ICON = os.path.join(BACKEND_DIR, "yingjing-taskbar.ico")
 LOG_DIR = os.path.join(os.path.expanduser("~"), "AppData", "Local", "YingJing")
 LOG = os.path.join(LOG_DIR, "window.log")
@@ -94,35 +112,14 @@ def port_open():
 
 
 def start_backend():
-    # 打包成 exe 后，磁盘上没有 pythonw.exe 和 backend.py，
-    # 只能拿"自己"加 --backend 参数再起一个进程当后端。
-    if getattr(sys, "frozen", False):
-        cmd = [sys.executable, "--backend", "--port", str(PORT), "--no-open"]
-        cwd = os.path.dirname(sys.executable)
-    else:
-        script = os.path.join(BACKEND_DIR, "backend.py")
-        if not os.path.isfile(script) or not os.path.isfile(BACKEND_SCRIPT_PY):
-            log("后端文件缺失")
-            return False
-        cmd = [BACKEND_SCRIPT_PY, script, "--port", str(PORT), "--no-open"]
-        cwd = BACKEND_DIR
-    # 日志文件可能被占用（上一个实例没退干净），打不开就换地方，再不行就丢弃，
-    # 绝不能让"记日志"这件事把整个程序拦下来。
-    out = subprocess.DEVNULL
-    for path in (
-        os.path.join(LOG_DIR, "backend.log"),
-        os.path.join(os.environ.get("TEMP", "."), "yingjing-backend.log"),
-    ):
-        try:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            out = open(path, "ab", buffering=0)
-            break
-        except Exception as e:
-            log("后端日志文件打不开: " + repr(e))
-            out = subprocess.DEVNULL
+    script = os.path.join(BACKEND_DIR, "backend.py")
+    if not os.path.isfile(script) or not os.path.isfile(BACKEND_SCRIPT_PY):
+        log("后端文件缺失")
+        return False
+    out = open(os.path.join(LOG_DIR, "backend.log"), "ab", buffering=0)
     subprocess.Popen(
-        cmd,
-        cwd=cwd,
+        [BACKEND_SCRIPT_PY, script, "--port", str(PORT), "--no-open"],
+        cwd=BACKEND_DIR,
         stdin=subprocess.DEVNULL,
         stdout=out,
         stderr=out,
@@ -612,10 +609,7 @@ def clamp_window_now(hwnd):
 def configure_taskbar():
     try:
         from yingjing_taskbar import configure
-        if getattr(sys, "frozen", False):
-            command = subprocess.list2cmdline([sys.executable])
-        else:
-            command = subprocess.list2cmdline([BACKEND_PY, os.path.abspath(__file__)])
+        command = subprocess.list2cmdline([BACKEND_PY, os.path.abspath(__file__)])
         configure(_window.native.Handle.ToInt64(), APP_USER_MODEL_ID, TITLE, ICON, command)
     except Exception as e:
         log("设置任务栏图标失败: " + repr(e))

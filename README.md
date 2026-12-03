@@ -1,4 +1,4 @@
-# 映惊 YingJing
+﻿# 映惊 YingJing
 
 本地 AI 视频创作工作站。后端 FastAPI + SQLite，前端 React，跑在自己电脑上，不经过云端。
 
@@ -159,7 +159,7 @@ py -3.11 -m PyInstaller --clean installer.spec    :: 打安装包
 - 宽高必须是 32 的倍数，帧数必须是 `5 + 17n`，24 fps。
 - 没有内置 ffmpeg，编码导出靠 ComfyUI 那边的节点。
 - 安装包没做数字签名，Windows 第一次会拦一下（点「仍要运行」）。
-- **★ 不要把程序放在 `D:\插件` 这类目录下运行**：PyInstaller 打的 exe 在这种路径会出现
+- **★ 不要把程序放在 `D:\` 根目录下的自定义文件夹 这类路径运行**：PyInstaller 打的 exe 在这种路径会出现
   `Could not create temporary directory` 直接退出。放桌面、`C:\Users\...`、`%LOCALAPPDATA%` 都正常。
 
 ---
